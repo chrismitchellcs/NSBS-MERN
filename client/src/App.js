@@ -22,6 +22,7 @@ const AdminHeaderHeroPage = lazy(() => import("pages/AdminHeaderHero"));
 const AdminServiceListingsPage = lazy(
   () => import("pages/AdminServiceListings"),
 );
+const AdminShopHoursPage = lazy(() => import("pages/AdminShopHoursPage"));
 const Checkout = lazy(() => import("pages/Checkout"));
 const NotFound = lazy(() => import("pages/NotFound"));
 
@@ -89,6 +90,7 @@ const App = () => {
                     path="/admin-service-listings"
                     element={<AdminServiceListingsPage />}
                   />
+                  <Route path="/admin-shop-hours" element={<AdminShopHoursPage />} />
                   <Route path="*" element={<NotFound />} />
                 </Routes>
               </Suspense>

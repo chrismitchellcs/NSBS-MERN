@@ -1,3 +1,4 @@
+import AccessTimeOutlinedIcon from "@mui/icons-material/AccessTimeOutlined";
 import BuildOutlinedIcon from "@mui/icons-material/BuildOutlined";
 import DirectionsBikeIcon from "@mui/icons-material/DirectionsBike";
 import ImageOutlinedIcon from "@mui/icons-material/ImageOutlined";
@@ -77,6 +78,14 @@ const tools = [
     to: "/admin-service-listings",
     action: "Edit pricing",
     icon: BuildOutlinedIcon,
+  },
+  {
+    title: "Shop hours & holidays",
+    description:
+      "Seasonal weekly hours and special dates (holidays auto-drop after they pass).",
+    to: "/admin-shop-hours",
+    action: "Edit hours",
+    icon: AccessTimeOutlinedIcon,
   },
 ];
 

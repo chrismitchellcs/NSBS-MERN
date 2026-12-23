@@ -11,6 +11,7 @@ import { faInstagram } from "@fortawesome/free-brands-svg-icons";
 import { StatusDot, useShopStatus } from "components/General/NavShopStatus";
 import { NAV_BAR_BG } from "utils/brandColors";
 import { SHOP_BRANDS } from "utils/shopFilters";
+import { useShopHoursConfig } from "api/shopHoursSettings";
 import {
   SHOP_ADDRESS,
   SHOP_DIRECTIONS_URL,
@@ -53,6 +54,7 @@ const LinkColumn = ({ title, links }) => (
 );
 
 const Closer = () => {
+  const hoursConfig = useShopHoursConfig();
   const status = useShopStatus();
 
   return (
@@ -108,7 +110,7 @@ const Closer = () => {
                     <StatusDot isOpen={status.isOpen} />
                     {status.label}
                   </div>
-                  <div className="mt-0.5 text-white/75">{shopHoursSummary()}</div>
+                  <div className="mt-0.5 text-white/75">{shopHoursSummary(hoursConfig)}</div>
                 </div>
               </li>
               <li>
