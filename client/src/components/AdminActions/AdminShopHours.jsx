@@ -96,7 +96,7 @@ export default function AdminShopHours() {
           Shop hours & holidays
         </Typography>
         <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-          Seasonal weekly hours stay until you change them. Special dates only apply on that day and disappear after it passes.
+          Seasonal weekly hours stay until you change them. Holiday dates only apply on that day and disappear after it passes.
         </Typography>
       </Box>
 
@@ -183,7 +183,7 @@ export default function AdminShopHours() {
 
       <Paper elevation={0} sx={{ p: 2.5, borderRadius: 2, border: "1px solid", borderColor: "divider" }}>
         <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ mb: 2 }}>
-          <Typography fontWeight={700}>Special dates</Typography>
+          <Typography fontWeight={700}>Holiday dates</Typography>
           <Button startIcon={<AddIcon />} size="small" onClick={() => setDateOverrides((list) => [...list, emptyOverride()])}>
             Add date
           </Button>
@@ -251,7 +251,7 @@ export default function AdminShopHours() {
                 sx={{ flex: 1, minWidth: 120 }}
               />
               <IconButton
-                aria-label="Remove special date"
+                aria-label="Remove holiday date"
                 onClick={() => setDateOverrides((list) => list.filter((_, j) => j !== i))}
               >
                 <DeleteOutlineIcon />
@@ -260,7 +260,7 @@ export default function AdminShopHours() {
           ))}
           {!dateOverrides.length ? (
             <Typography variant="body2" color="text.secondary">
-              No special dates. Past dates are hidden on the public site automatically.
+              No holiday dates. Past dates are hidden on the public site automatically.
             </Typography>
           ) : null}
         </Stack>

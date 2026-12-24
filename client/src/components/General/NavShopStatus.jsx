@@ -9,6 +9,7 @@ import {
   SHOP_ADDRESS,
   SHOP_DIRECTIONS_URL,
   SHOP_PHONE,
+  closureNoticeShort,
   shopHoursSummary,
   shopStatus,
 } from "utils/shopHours";
@@ -46,6 +47,7 @@ export function StatusDot({ isOpen }) {
 export default function NavShopStatus({ buttonSx }) {
   const hoursConfig = useShopHoursConfig();
   const status = useShopStatus();
+  const closureLine = closureNoticeShort(hoursConfig);
   const [anchorEl, setAnchorEl] = useState(null);
 
   return (
@@ -76,6 +78,11 @@ export default function NavShopStatus({ buttonSx }) {
         <Typography variant="body2" color="text.secondary">
           {shopHoursSummary(hoursConfig)}
         </Typography>
+        {closureLine ? (
+          <Typography variant="body2" sx={{ mt: 0.75, fontWeight: 600, color: NAV_BAR_BG }}>
+            {closureLine}
+          </Typography>
+        ) : null}
         <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
           {SHOP_ADDRESS.street}, {SHOP_ADDRESS.city}
         </Typography>

@@ -12,7 +12,9 @@ import {
   SHOP_DIRECTIONS_URL,
   SHOP_EMAIL,
   SHOP_PHONE,
-  upcomingOverrideSummary,
+  hasSpecialScheduleAhead,
+  nextShopDaysHours,
+  seasonalWeeklyMondayFirst,
   weeklyHoursMondayFirst,
 } from "utils/shopHours";
 
@@ -185,11 +187,52 @@ export function ContactActions() {
 /** "11:00 AM" → "11 AM" */
 const clock = (t) => String(t).replace(":00", "");
 
+function HoursRowList({ rows, labelKey = "day" }) {
+  return (
+    <Box component="dl" sx={{ m: 0 }}>
+      {rows.map((h) => (
+        <Box
+          key={h.shopDate || h[labelKey]}
+          sx={{
+            display: "flex",
+            justifyContent: "space-between",
+            gap: 2,
+            py: 1,
+            px: 1.25,
+            mx: -1.25,
+            borderRadius: 1.5,
+            bgcolor: h.isToday ? "rgba(36, 61, 51, 0.07)" : "transparent",
+            fontWeight: h.isToday ? 700 : 400,
+          }}
+        >
+          <Box component="dt" sx={{ m: 0 }}>
+            {h.label || h.day}
+            {!h.label && h.isToday ? (
+              <Box component="span" sx={{ ml: 1, fontSize: "0.75rem", fontWeight: 600, color: NAV_BAR_BG }}>
+                Today
+              </Box>
+            ) : null}
+          </Box>
+          <Box component="dd" sx={{ m: 0, whiteSpace: "nowrap" }}>
+            {h.closed ? "Closed" : `${clock(h.open)} to ${clock(h.close)}`}
+            {h.isOverride ? (
+              <Box component="span" sx={{ ml: 0.75, fontSize: "0.75rem", fontWeight: 600, color: NAV_BAR_BG }}>
+                Holiday
+              </Box>
+            ) : null}
+          </Box>
+        </Box>
+      ))}
+    </Box>
+  );
+}
+
 export function ContactHours() {
   const hoursConfig = useShopHoursConfig();
   const status = useShopStatus();
-  const rows = weeklyHoursMondayFirst(hoursConfig);
-  const specials = upcomingOverrideSummary(hoursConfig);
+  const showNextSeven = hasSpecialScheduleAhead(hoursConfig);
+  const nextSeven = showNextSeven ? nextShopDaysHours(hoursConfig) : [];
+  const rows = showNextSeven ? seasonalWeeklyMondayFirst(hoursConfig) : weeklyHoursMondayFirst(hoursConfig);
 
   return (
     <Paper component="section" aria-labelledby="contact-hours-title" elevation={0} sx={{ ...cardSx, p: { xs: 2.5, md: 3 } }}>
@@ -219,63 +262,38 @@ export function ContactHours() {
           <span>{status.label}</span>
         </Stack>
       </Stack>
-      {hoursConfig.scheduleNote ? (
+      {hoursConfig.scheduleNote && !showNextSeven ? (
         <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
           {hoursConfig.scheduleNote}
         </Typography>
       ) : null}
-      <Box component="dl" sx={{ m: 0 }}>
-        {rows.map((h) => (
-          <Box
-            key={h.day}
-            sx={{
-              display: "flex",
-              justifyContent: "space-between",
-              gap: 2,
-              py: 1,
-              px: 1.25,
-              mx: -1.25,
-              borderRadius: 1.5,
-              bgcolor: h.isToday ? "rgba(36, 61, 51, 0.07)" : "transparent",
-              fontWeight: h.isToday ? 700 : 400,
-            }}
-          >
-            <Box component="dt" sx={{ m: 0 }}>
-              {h.day}
-              {h.isToday ? (
-                <Box component="span" sx={{ ml: 1, fontSize: "0.75rem", fontWeight: 600, color: NAV_BAR_BG }}>
-                  Today
-                </Box>
-              ) : null}
-            </Box>
-            <Box component="dd" sx={{ m: 0, whiteSpace: "nowrap" }}>
-              {h.closed ? "Closed" : `${clock(h.open)} to ${clock(h.close)}`}
-              {h.isOverride ? (
-                <Box component="span" sx={{ ml: 0.75, fontSize: "0.75rem", fontWeight: 600, color: NAV_BAR_BG }}>
-                  Special
-                </Box>
-              ) : null}
-            </Box>
-          </Box>
-        ))}
-      </Box>
-      {specials.length ? (
-        <Box sx={{ mt: 2, pt: 2, borderTop: "1px solid rgba(36, 61, 51, 0.1)" }}>
+      {showNextSeven ? (
+        <Box sx={{ mb: 2.5 }}>
           <Typography sx={{ fontSize: "0.8rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.06em", mb: 1 }}>
-            Upcoming special hours
+            Next 7 days
           </Typography>
-          <Box component="ul" sx={{ m: 0, pl: 2.25 }}>
-            {specials.map((line) => (
-              <Box component="li" key={line.dates + line.text} sx={{ fontSize: "0.9rem", color: "text.secondary", mb: 0.5 }}>
-                <Box component="span" sx={{ fontWeight: 600, color: "text.primary" }}>
-                  {line.dates}:
-                </Box>{" "}
-                {line.text}
-              </Box>
-            ))}
-          </Box>
+          <HoursRowList rows={nextSeven} />
         </Box>
       ) : null}
+      {showNextSeven ? (
+        <Box sx={{ pt: 2, borderTop: "1px solid rgba(36, 61, 51, 0.1)" }}>
+          <Typography sx={{ fontSize: "0.8rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.06em", mb: 0.5 }}>
+            Regular hours
+          </Typography>
+          {hoursConfig.scheduleNote ? (
+            <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+              {hoursConfig.scheduleNote} Holiday hours above override these on those days.
+            </Typography>
+          ) : (
+            <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+              Until further notice. Holiday hours above override these on those days.
+            </Typography>
+          )}
+          <HoursRowList rows={rows} />
+        </Box>
+      ) : (
+        <HoursRowList rows={rows} />
+      )}
     </Paper>
   );
 }

@@ -99,11 +99,9 @@ function buildPayload(doc, now = new Date()) {
   const weekly =
     doc && Array.isArray(doc.weekly) && doc.weekly.length === 7 ? doc.weekly : DEFAULT_WEEKLY;
   const rawOverrides =
-    doc && Array.isArray(doc.dateOverrides) && doc.dateOverrides.length
-      ? doc.dateOverrides
-      : DEFAULT_OVERRIDES;
+    doc && Array.isArray(doc.dateOverrides) ? doc.dateOverrides : DEFAULT_OVERRIDES;
   const scheduleNote =
-    doc && typeof doc.scheduleNote === "string" && doc.scheduleNote.trim()
+    doc && typeof doc.scheduleNote === "string"
       ? doc.scheduleNote.trim().slice(0, MAX_NOTE_LENGTH)
       : DEFAULT_NOTE;
   return {
@@ -139,9 +137,7 @@ const getAdminShopHours = async (req, res) => {
   const doc = await ShopHoursSettings.findById("shop-hours").lean();
   const base = buildPayload(doc);
   const rawOverrides =
-    doc && Array.isArray(doc.dateOverrides) && doc.dateOverrides.length
-      ? doc.dateOverrides
-      : DEFAULT_OVERRIDES;
+    doc && Array.isArray(doc.dateOverrides) ? doc.dateOverrides : DEFAULT_OVERRIDES;
   res.status(200).json({
     ...base,
     dateOverrides: [...rawOverrides].sort((a, b) => a.date.localeCompare(b.date)),
@@ -173,8 +169,9 @@ const updateShopHours = async (req, res) => {
   const current = await ShopHoursSettings.findById("shop-hours").lean();
   const merged = {
     weekly: current?.weekly?.length === 7 ? current.weekly : DEFAULT_WEEKLY,
-    dateOverrides:
-      current?.dateOverrides?.length ? current.dateOverrides : DEFAULT_OVERRIDES,
+    dateOverrides: Array.isArray(current?.dateOverrides)
+      ? current.dateOverrides
+      : DEFAULT_OVERRIDES,
     scheduleNote:
       typeof current?.scheduleNote === "string" ? current.scheduleNote : DEFAULT_NOTE,
     ...update,

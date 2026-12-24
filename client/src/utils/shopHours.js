@@ -255,6 +255,64 @@ function formatShortDate(shopDate) {
   return dt.toLocaleDateString("en-CA", { month: "short", day: "numeric", timeZone: "UTC" });
 }
 
+/** True when any date override falls within the next `withinDays` shop days. */
+export function hasSpecialScheduleAhead(configIn, now = new Date(), withinDays = 14) {
+  const config = normalizeConfig(configIn);
+  const today = shopDateString(now);
+  const end = addShopDays(today, withinDays - 1);
+  return config.dateOverrides.some((o) => o.date >= today && o.date <= end);
+}
+
+/** Effective hours for each of the next `dayCount` calendar days (shop time). */
+export function nextShopDaysHours(configIn, now = new Date(), dayCount = 7) {
+  const config = normalizeConfig(configIn);
+  const today = shopDateString(now);
+  const rows = [];
+  for (let offset = 0; offset < dayCount; offset += 1) {
+    const shopDate = addShopDays(today, offset);
+    const eff = effectiveDayEntry(shopDate, config);
+    const dayShort = shopDateToDayName(shopDate).slice(0, 3);
+    const dateLabel = formatShortDate(shopDate);
+    let label;
+    if (offset === 0) label = `Today, ${dateLabel}`;
+    else if (offset === 1) label = `Tomorrow, ${dateLabel}`;
+    else label = `${dayShort}, ${dateLabel}`;
+    rows.push({
+      shopDate,
+      label,
+      closed: eff.closed,
+      open: eff.open,
+      close: eff.close,
+      isToday: offset === 0,
+      isTomorrow: offset === 1,
+      isOverride: Boolean(overrideForDate(shopDate, config)),
+    });
+  }
+  return rows;
+}
+
+/** One line for nav, e.g. "Closed Dec 25 – Jan 1". */
+export function closureNoticeShort(configIn, now = new Date()) {
+  const lines = upcomingOverrideSummary(configIn, now, 28);
+  const closed = lines.find((l) => l.text === "Closed");
+  if (!closed) return null;
+  return `Closed ${closed.dates}`;
+}
+
+/** Seasonal weekly table only (no date overrides). */
+export function seasonalWeeklyMondayFirst(configIn) {
+  const config = normalizeConfig(configIn);
+  const todayDay = shopClock().day;
+  const mondayFirst = [...config.weekly.slice(1), config.weekly[0]];
+  return mondayFirst.map((row) => {
+    const isToday = row.day === todayDay;
+    if (row.closed) {
+      return { day: row.day, closed: true, open: null, close: null, isToday };
+    }
+    return { day: row.day, closed: false, open: row.open, close: row.close, isToday };
+  });
+}
+
 function findNextOpen(now, config) {
   const shopDate = shopDateString(now);
   const { minutes } = shopClock(now);
