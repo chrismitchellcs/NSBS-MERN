@@ -4,6 +4,7 @@ import PlaceOutlinedIcon from "@mui/icons-material/PlaceOutlined";
 import { Box, Link, Stack, Typography } from "@mui/material";
 import { NAV_BAR_BG } from "components/General/NavBar";
 import { useEffect, useState } from "react";
+import { useShopHoursConfig } from "api/shopHoursSettings";
 import {
   SHOP_ADDRESS,
   SHOP_DIRECTIONS_URL,
@@ -33,12 +34,14 @@ const iconSx = { fontSize: 22, color: "rgba(255,255,255,0.85)", flexShrink: 0 };
 const shortTime = (t) => String(t).replace(":00", "");
 
 const VisitStrip = () => {
-  const [today, setToday] = useState(() => todayHours());
+  const hoursConfig = useShopHoursConfig();
+  const [today, setToday] = useState(() => todayHours(new Date(), hoursConfig));
 
   useEffect(() => {
-    const t = setInterval(() => setToday(todayHours()), 60000);
+    setToday(todayHours(new Date(), hoursConfig));
+    const t = setInterval(() => setToday(todayHours(new Date(), hoursConfig)), 60000);
     return () => clearInterval(t);
-  }, []);
+  }, [hoursConfig]);
 
   return (
     <Box

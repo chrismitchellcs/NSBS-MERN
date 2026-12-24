@@ -6,13 +6,16 @@ import { Box, Paper, Stack, Typography } from "@mui/material";
 import { StatusDot, useShopStatus } from "components/General/NavShopStatus";
 import { sectionTitleSx } from "components/ServicePage/ServiceSections";
 import { NAV_BAR_BG } from "utils/brandColors";
+import { useShopHoursConfig } from "api/shopHoursSettings";
 import {
   SHOP_ADDRESS,
   SHOP_DIRECTIONS_URL,
   SHOP_EMAIL,
-  SHOP_HOURS,
   SHOP_PHONE,
-  todayHours,
+  hasSpecialScheduleAhead,
+  nextShopDaysHours,
+  seasonalWeeklyMondayFirst,
+  weeklyHoursMondayFirst,
 } from "utils/shopHours";
 
 export const cardSx = {
@@ -181,14 +184,55 @@ export function ContactActions() {
   );
 }
 
-const MONDAY_FIRST = [...SHOP_HOURS.slice(1), SHOP_HOURS[0]];
-
 /** "11:00 AM" → "11 AM" */
 const clock = (t) => String(t).replace(":00", "");
 
+function HoursRowList({ rows, labelKey = "day" }) {
+  return (
+    <Box component="dl" sx={{ m: 0 }}>
+      {rows.map((h) => (
+        <Box
+          key={h.shopDate || h[labelKey]}
+          sx={{
+            display: "flex",
+            justifyContent: "space-between",
+            gap: 2,
+            py: 1,
+            px: 1.25,
+            mx: -1.25,
+            borderRadius: 1.5,
+            bgcolor: h.isToday ? "rgba(36, 61, 51, 0.07)" : "transparent",
+            fontWeight: h.isToday ? 700 : 400,
+          }}
+        >
+          <Box component="dt" sx={{ m: 0 }}>
+            {h.label || h.day}
+            {!h.label && h.isToday ? (
+              <Box component="span" sx={{ ml: 1, fontSize: "0.75rem", fontWeight: 600, color: NAV_BAR_BG }}>
+                Today
+              </Box>
+            ) : null}
+          </Box>
+          <Box component="dd" sx={{ m: 0, whiteSpace: "nowrap" }}>
+            {h.closed ? "Closed" : `${clock(h.open)} to ${clock(h.close)}`}
+            {h.isOverride ? (
+              <Box component="span" sx={{ ml: 0.75, fontSize: "0.75rem", fontWeight: 600, color: NAV_BAR_BG }}>
+                Holiday
+              </Box>
+            ) : null}
+          </Box>
+        </Box>
+      ))}
+    </Box>
+  );
+}
+
 export function ContactHours() {
+  const hoursConfig = useShopHoursConfig();
   const status = useShopStatus();
-  const today = todayHours().day;
+  const showNextSeven = hasSpecialScheduleAhead(hoursConfig);
+  const nextSeven = showNextSeven ? nextShopDaysHours(hoursConfig) : [];
+  const rows = showNextSeven ? seasonalWeeklyMondayFirst(hoursConfig) : weeklyHoursMondayFirst(hoursConfig);
 
   return (
     <Paper component="section" aria-labelledby="contact-hours-title" elevation={0} sx={{ ...cardSx, p: { xs: 2.5, md: 3 } }}>
@@ -218,39 +262,38 @@ export function ContactHours() {
           <span>{status.label}</span>
         </Stack>
       </Stack>
-      <Box component="dl" sx={{ m: 0 }}>
-        {MONDAY_FIRST.map((h) => {
-          const isToday = h.day === today;
-          return (
-            <Box
-              key={h.day}
-              sx={{
-                display: "flex",
-                justifyContent: "space-between",
-                gap: 2,
-                py: 1,
-                px: 1.25,
-                mx: -1.25,
-                borderRadius: 1.5,
-                bgcolor: isToday ? "rgba(36, 61, 51, 0.07)" : "transparent",
-                fontWeight: isToday ? 700 : 400,
-              }}
-            >
-              <Box component="dt" sx={{ m: 0 }}>
-                {h.day}
-                {isToday ? (
-                  <Box component="span" sx={{ ml: 1, fontSize: "0.75rem", fontWeight: 600, color: NAV_BAR_BG }}>
-                    Today
-                  </Box>
-                ) : null}
-              </Box>
-              <Box component="dd" sx={{ m: 0, whiteSpace: "nowrap" }}>
-                {clock(h.open)} to {clock(h.close)}
-              </Box>
-            </Box>
-          );
-        })}
-      </Box>
+      {hoursConfig.scheduleNote && !showNextSeven ? (
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
+          {hoursConfig.scheduleNote}
+        </Typography>
+      ) : null}
+      {showNextSeven ? (
+        <Box sx={{ mb: 2.5 }}>
+          <Typography sx={{ fontSize: "0.8rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.06em", mb: 1 }}>
+            Next 7 days
+          </Typography>
+          <HoursRowList rows={nextSeven} />
+        </Box>
+      ) : null}
+      {showNextSeven ? (
+        <Box sx={{ pt: 2, borderTop: "1px solid rgba(36, 61, 51, 0.1)" }}>
+          <Typography sx={{ fontSize: "0.8rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.06em", mb: 0.5 }}>
+            Regular hours
+          </Typography>
+          {hoursConfig.scheduleNote ? (
+            <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+              {hoursConfig.scheduleNote} Holiday hours above override these on those days.
+            </Typography>
+          ) : (
+            <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+              Until further notice. Holiday hours above override these on those days.
+            </Typography>
+          )}
+          <HoursRowList rows={rows} />
+        </Box>
+      ) : (
+        <HoursRowList rows={rows} />
+      )}
     </Paper>
   );
 }

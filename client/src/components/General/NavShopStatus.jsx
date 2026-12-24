@@ -4,21 +4,25 @@ import { Box, Button, Link, Popover, Stack, Typography } from "@mui/material";
 import { useEffect, useState } from "react";
 import { Link as RouterLink } from "react-router-dom";
 import { NAV_BAR_BG } from "utils/brandColors";
+import { useShopHoursConfig } from "api/shopHoursSettings";
 import {
   SHOP_ADDRESS,
   SHOP_DIRECTIONS_URL,
   SHOP_PHONE,
+  closureNoticeShort,
   shopHoursSummary,
   shopStatus,
 } from "utils/shopHours";
 
 /** Re-evaluates every minute so "Open until 7 PM" flips to closed on time. */
 export function useShopStatus() {
-  const [status, setStatus] = useState(() => shopStatus());
+  const hoursConfig = useShopHoursConfig();
+  const [status, setStatus] = useState(() => shopStatus(new Date(), hoursConfig));
   useEffect(() => {
-    const t = setInterval(() => setStatus(shopStatus()), 60000);
+    setStatus(shopStatus(new Date(), hoursConfig));
+    const t = setInterval(() => setStatus(shopStatus(new Date(), hoursConfig)), 60000);
     return () => clearInterval(t);
-  }, []);
+  }, [hoursConfig]);
   return status;
 }
 
@@ -41,7 +45,9 @@ export function StatusDot({ isOpen }) {
 
 /** Desktop pill: "● Open until 7 PM" → popover with hours, call, directions. */
 export default function NavShopStatus({ buttonSx }) {
+  const hoursConfig = useShopHoursConfig();
   const status = useShopStatus();
+  const closureLine = closureNoticeShort(hoursConfig);
   const [anchorEl, setAnchorEl] = useState(null);
 
   return (
@@ -70,8 +76,13 @@ export default function NavShopStatus({ buttonSx }) {
       >
         <Typography sx={{ fontWeight: 700, mb: 0.25 }}>{status.label}</Typography>
         <Typography variant="body2" color="text.secondary">
-          {shopHoursSummary()}
+          {shopHoursSummary(hoursConfig)}
         </Typography>
+        {closureLine ? (
+          <Typography variant="body2" sx={{ mt: 0.75, fontWeight: 600, color: NAV_BAR_BG }}>
+            {closureLine}
+          </Typography>
+        ) : null}
         <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
           {SHOP_ADDRESS.street}, {SHOP_ADDRESS.city}
         </Typography>
